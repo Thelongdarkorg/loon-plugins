@@ -1,16 +1,47 @@
 #!name=途虎
-#!desc=拦截途虎养车 App 开屏广告（gateway.tuhu.cn 营销场景接口 /launch 开屏方案：广告图 + 跳转）；纯本地规则，零远程脚本、不上报、不联网；需开启 MITM 并信任证书；规则更新 2026-09-20 08:09
+#!desc=拦截途虎养车 App 开屏广告（gateway.tuhu.cn 营销场景接口在 pageId=/launch 时下发的开屏方案：活动图/视频 + 跳转）；纯本地规则，零远程脚本、不上报、不联网；需开启 MITM 并信任证书；规则更新 2026-11-11 17:32
 #!author=FFDNS[https://github.com/Thelongdarkorg/loon-plugins]
 #!icon=https://raw.githubusercontent.com/Thelongdarkorg/loon-plugins/main/icons/tuhu.jpg
+#!tag=去广告
+#!system=ios
+#!date=2026-11-11 17:32
+
+# ============================================================
+# 途虎开屏（2026-11-11 依据实抓 + 接口回放重写）
+#
+# 开屏唯一通道（274 条目抓包 + 全库 splash 关键字检索，只有这一处）：
+#   POST https://gateway.tuhu.cn/mkt/mkt-scene-marketing-service/api/scene/queryScheme
+#   请求体 scene.pageId="/launch"、scene.pageType="launch_screen"
+#   响应体 data.moduleActionList[].template.splashScreenMaterial = 开屏素材
+#        实测：https://v.tuhu.org/videos/JPG/xxxx.mp4（VIDEO，3 秒）
+#              https://img1.tuhu.org/JPG/xxxx_w886_h1920.jpeg（IMAGE）
+#        data.moduleActionList[].template.splashScreenHrefUrl = 点击跳转
+#        data.dsl = DSL 化模块（本次为 null，一并清掉防日后切通道）
+#
+# 【为什么上一版没生效】上一版用的是旧版语法
+#   `…response-body-json-jq '. as $o | try (…) catch $o'`
+#   Loon 旧版语法**按空格拆分整行参数**（官方文档：「旧语法按空格分隔参数…否则配置可能
+#   解析失败」，新版语法才「不会按空格拆分整行」）。jq 表达式里一有空格就被截断，
+#   规则等于没写。本版改用新语法（Loon 3.5.1 / Build 978 起）：
+#   `response if ${url} ~= /…/ then response.json.jq(\`…\`)`
+#   jq 用反引号原始字符串包住，空格、引号、`|` 都按字面量处理，不会被拆。
+#
+# 处理方式：只把 pageId=/launch 这一路的 moduleActionList 清空、dsl 置 null，
+#   App 无模块可渲染；其余页面（如 pageId=/home）原样返回，lifeToken 等字段不动。
+#
+# 已知现象（2026-11-11 抓包）：该接口受服务端频控，短时间内连续重启会返回空列表
+#   （fatigueRecord.globalFatigueInfo.totalUserFatigue=24），所以「有时有、有时没有」
+#   是频控的正常表现，不等于规则失效。
+# ============================================================
 
 [Rule]
 # 途虎开屏接口走 QUIC 时 MITM 解不到，先拒绝 QUIC 强制走可解密的 HTTPS
 AND,((DOMAIN,gateway.tuhu.cn),(PROTOCOL,QUIC)),REJECT
 
 [Rewrite]
-# 途虎开屏广告：gateway.tuhu.cn 营销场景接口在 pageId="/launch" 时下发开屏方案（广告图 splashScreenMaterial + 跳转 splashScreenHrefUrl）。
-# 清空 moduleActionList 后 App 没有任何开屏模块可渲染，开屏屏彻底不出现；其它页面（data 为 null 或 pageId 非 /launch）原样返回不动。
-^https?://gateway\.tuhu\.cn/mkt/mkt-scene-marketing-service/api/scene/queryScheme response-body-json-jq '. as $o | try (if (.data.pageId=="/launch") then (.data.moduleActionList=[]) else . end) catch $o'
+# 开屏方案下发：pageId=/launch 时清空 moduleActionList（开屏图/视频模块）与 dsl
+# 外层 `. as $o | try (…) catch $o` 保证任何异常都原样放行，不会污染响应
+response if ${url} ~= /^https?:\/\/gateway\.tuhu\.cn\/mkt\/mkt-scene-marketing-service\/api\/scene\/queryScheme(?:\?.*)?$/ then response.json.jq(`. as $o | try (if ((.data.pageId? // "") == "/launch") then (.data.moduleActionList = [] | .data.dsl = null) else . end) catch $o`)
 
 [MITM]
 hostname = gateway.tuhu.cn
