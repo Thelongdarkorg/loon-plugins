@@ -1,10 +1,10 @@
 #!name=AI 自动选节点
-#!desc=把所有国外 AI（ChatGPT/Claude/Gemini/Copilot/Perplexity/Grok/Midjourney/Suno/Poe/HuggingFace/Mistral/Meta AI/Muse/Character.AI/Cursor/Runway/Stability/Cohere/Replicate/Ollama/ElevenLabs/Krea/Leonardo/Civitai/Luma/Pika/You/Phind/Notion 等）流量路由到你指定的代理组，由该组排除中国/香港节点并自动选最快节点；纯本地规则，零远程脚本、不上报、不联网；需在 Loon 主配置中定义一个排除中港节点的 url-test 策略组，并在「配置 → 插件」启用本插件时指定 policy=该组名（详见仓库 README 与 ai_auto_node_main_config.conf）
+#!desc=把所有国外 AI（ChatGPT/Claude/Gemini/Copilot/Perplexity/Grok/Midjourney/Suno/Poe/HuggingFace/Mistral/Character.AI/Cursor/Runway/Stability/Cohere/Replicate/Ollama/ElevenLabs/Krea/Leonardo/Civitai/Luma/Pika/You/Phind/Notion 等）流量路由到你指定的代理组，由该组排除中国/香港节点并自动选最快节点；纯本地规则，零远程脚本、不上报、不联网；需在 Loon 主配置中定义一个排除中港节点的 url-test 策略组，并在「配置 → 插件」启用本插件时指定 policy=该组名（详见仓库 README 与 ai_auto_node_main_config.conf）
 #!author=FFDNS[https://github.com/Thelongdarkorg/loon-plugins]
 #!icon=https://raw.githubusercontent.com/Thelongdarkorg/loon-plugins/main/icons/ai_auto_node.jpg
 #!tag=AI分流
 #!system=ios
-#!date=2026-09-24
+#!date=2026-12-28 11:05
 
 [Rule]
 # ============================================================
@@ -75,11 +75,6 @@ DOMAIN-SUFFIX,api.mistral.ai,PROXY
 DOMAIN-SUFFIX,console.mistral.ai,PROXY
 DOMAIN-SUFFIX,lab.mistral.ai,PROXY
 DOMAIN-SUFFIX,docs.mistral.ai,PROXY
-
-# ---------- Meta AI / Muse ----------
-DOMAIN-SUFFIX,meta.ai,PROXY
-DOMAIN-SUFFIX,ai.meta.com,PROXY
-DOMAIN-SUFFIX,muse.ai,PROXY
 
 # ---------- Character.AI ----------
 DOMAIN-SUFFIX,character.ai,PROXY
