@@ -1,0 +1,10 @@
+#!name=节点家宽检测v2
+#!desc=逐个检测策略组内节点的出口 IP 类型（Layer3 版）：真家宽/商宽/机房纯净/机房/已标记代理，附风险分
+#!author=@xiaoziling
+#!loon_version=3.5.1(983)
+
+[Argument]
+group = input, "全球手动策略", tag="策略组名", desc="要检测的策略组，组内节点逐个查出口 IP"
+
+[Script]
+generic then script("https://raw.githubusercontent.com/Thelongdarkorg/loon-plugins/main/node-ip-check.js", {${group}}) with tag="检测节点家宽v2", timeout=300
